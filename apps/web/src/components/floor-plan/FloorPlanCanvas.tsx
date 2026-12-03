@@ -511,7 +511,7 @@ export function FloorPlanCanvas({
 
       {/* HTML overlay: asset markers in view mode */}
       {!editMode && (
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute inset-0 isolate pointer-events-none overflow-hidden">
           {assets.map((asset) => (
             <DeskMarker
               key={asset.id}

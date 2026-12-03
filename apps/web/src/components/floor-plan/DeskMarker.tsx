@@ -1,5 +1,6 @@
 import { memo } from 'react'
 import { Monitor } from 'lucide-react'
+import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Badge } from '@/components/ui/badge'
 import type { AssetWithStatus } from '@/types'
@@ -121,25 +122,31 @@ export const DeskMarker = memo(function DeskMarker({
   // where getting a room's actual placed size right matters most).
   const isRoom = !!desk.capacity && desk.capacity > 1
 
+  // Layout note: nothing here may create a stacking context around the whole
+  // marker (no transform/opacity/z-index on the button). Otherwise every
+  // marker is its own isolated layer painted in DOM order, so on densely
+  // packed floors the next desk's disc covers this desk's name chip. Instead
+  // the button is positioned with plain left/top (its size is known), and
+  // the name chip gets its own z-index so all chips sit above all discs
+  // within the overlay (which isolates them from the rest of the page).
+  const half = iconSize / 2
+
   return (
-    <div
-      className="absolute transition-opacity"
-      style={{
-        left: cx,
-        top: cy,
-        transform: 'translate(-50%, -50%)',
-        pointerEvents: 'auto',
-        opacity: dimmed ? 0.25 : 1,
-      }}
-    >
-      <TooltipProvider delayDuration={150}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              onClick={onClick}
-              className="group flex flex-col items-center gap-1 outline-none focus-visible:outline-none"
-            >
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={onClick}
+            className="group absolute outline-none focus-visible:outline-none hover:z-20 focus-visible:z-20"
+            style={{
+              left: cx - half,
+              top: cy - half,
+              width: iconSize,
+              height: iconSize,
+              pointerEvents: 'auto',
+            }}
+          >
               {/* Icon disc */}
               <div
                 className={`
@@ -154,6 +161,7 @@ export const DeskMarker = memo(function DeskMarker({
                   width: iconSize,
                   height: iconSize,
                   border: `3px solid ${desk.zoneColour ?? '#94a3b8'}`,
+                  opacity: dimmed ? 0.25 : 1,
                 }}
               >
                 {/* Wayfinder highlight ring */}
@@ -216,23 +224,27 @@ export const DeskMarker = memo(function DeskMarker({
                 )}
               </div>
 
-              {/* Name chip */}
+              {/* Name chip — own z-index so it stays above neighbouring discs */}
               <span
                 className="
-                  font-semibold leading-none
+                  absolute left-1/2 top-full z-10 mt-1 -translate-x-1/2
+                  font-semibold leading-none whitespace-nowrap
                   bg-background/95 text-foreground
                   px-1.5 py-0.5 rounded shadow-sm
                   border border-border/60
                   max-w-[64px] truncate
                   backdrop-blur-sm
+                  transition-opacity
                 "
-                style={{ fontSize }}
+                style={{ fontSize, opacity: dimmed ? 0.25 : 1 }}
               >
                 {desk.name}
               </span>
-            </button>
-          </TooltipTrigger>
+          </button>
+        </TooltipTrigger>
 
+        {/* Portalled to <body> so it isn't painted underneath later markers. */}
+        <TooltipPrimitive.Portal>
           <TooltipContent side={tooltipSide} collisionPadding={8} className="p-3 max-w-[220px]">
             <div className="space-y-2">
               <p className="font-semibold text-sm">{desk.name}</p>
@@ -282,8 +294,8 @@ export const DeskMarker = memo(function DeskMarker({
               <p className="text-[10px] text-muted-foreground/70 pt-0.5">Click to open</p>
             </div>
           </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    </div>
+        </TooltipPrimitive.Portal>
+      </Tooltip>
+    </TooltipProvider>
   )
 })
