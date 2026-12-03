@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useRef } from 'react'
 import { Upload, Image as ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -10,6 +10,7 @@ export function ImageUpload({
   imageUrl,
   onUpload,
   uploading,
+  version,
 }: {
   label: string
   hint: string
@@ -17,16 +18,15 @@ export function ImageUpload({
   imageUrl: string
   onUpload: (file: File) => void
   uploading: boolean
+  /** Changes whenever the stored image changes (e.g. its storage path); used as the cache-buster. */
+  version?: string
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
-  // Increment rev when upload completes (uploading true→false) to bust the browser cache.
-  const [rev, setRev] = useState(0)
-  const prevUploadingRef = useRef(uploading)
-  useEffect(() => {
-    if (prevUploadingRef.current && !uploading) setRev((r) => r + 1)
-    prevUploadingRef.current = uploading
-  }, [uploading])
-  const cacheBustedUrl = useMemo(() => `${imageUrl}?t=${rev}`, [imageUrl, rev])
+  // Cache-bust with the stored image's version (its unique storage path), so
+  // the preview changes exactly when the image does. A per-mount counter
+  // reset to ?t=0 on every page load, so after a reload the browser reused
+  // its cached copy of the *previous* image for up to the 5-minute max-age.
+  const cacheBustedUrl = `${imageUrl}?t=${encodeURIComponent(version ?? '')}`
   return (
     <div>
       <Label className="text-xs">{label}</Label>
@@ -59,7 +59,7 @@ export function ImageUpload({
         <input
           ref={inputRef}
           type="file"
-          accept="image/png,image/jpeg,image/svg+xml,image/webp"
+          accept="image/png,image/jpeg,image/webp"
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0]

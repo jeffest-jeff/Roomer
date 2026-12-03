@@ -310,10 +310,16 @@ export async function saveBrandingImage(
   if (!checkFileMagic(buffer, file.mimetype)) {
     throw Object.assign(new Error('File content does not match the declared MIME type'), { code: 'INVALID_MAGIC' })
   }
-  const png = slot === 'favicon'
-    ? await sharp(buffer).resize(64, 64, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer()
-    // logo: max 512 wide, max 128 tall, preserve aspect ratio
-    : await sharp(buffer).resize(512, 128, { fit: 'inside', withoutEnlargement: true }).png().toBuffer()
+  let png: Buffer
+  try {
+    png = slot === 'favicon'
+      ? await sharp(buffer).resize(64, 64, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer()
+      // logo: max 512 wide, max 128 tall, preserve aspect ratio
+      : await sharp(buffer).resize(512, 128, { fit: 'inside', withoutEnlargement: true }).png().toBuffer()
+  } catch (err) {
+    // Corrupt/truncated image: a client error, not a 500.
+    throw Object.assign(new Error('Image could not be processed'), { code: 'INVALID_MAGIC', cause: err })
+  }
   await writeStoredFile(relPath, png, 'image/png')
   return relPath
 }

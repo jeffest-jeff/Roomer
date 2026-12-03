@@ -61,12 +61,30 @@ export function useBranding(): Branding | undefined {
     if (data) applyBrandingCssVars(data, isDark)
   }, [data, isDark])
 
+  // Browser tab title. index.html hard-codes "Roomer", and nothing ever
+  // applied the branded app name to it, so renaming the app never changed
+  // the tab.
+  const appName = data?.appName || 'Roomer'
+  useEffect(() => {
+    if (!data) return
+    document.title = appName
+    document.querySelector("meta[name='apple-mobile-web-app-title']")?.setAttribute('content', appName)
+  }, [data, appName])
+
   useEffect(() => {
     if (!data?.faviconPath) return
+    const href = `${brandingApi.getFaviconUrl()}?t=${encodeURIComponent(data.faviconPath)}`
+    // The server always stores the favicon as PNG, but index.html's
+    // <link rel="icon"> declares type="image/svg+xml". Swapping only the href
+    // left a PNG behind an SVG type, which browsers reject, so the default icon
+    // stayed. Fix the type too, and point the touch icon at it as well.
     const link = document.querySelector("link[rel='icon']") as HTMLLinkElement | null
     if (link) {
-      link.href = `${brandingApi.getFaviconUrl()}?t=${Date.now()}`
+      link.type = 'image/png'
+      link.href = href
     }
+    const touch = document.querySelector("link[rel='apple-touch-icon']") as HTMLLinkElement | null
+    if (touch) touch.href = href
   }, [data?.faviconPath])
 
   return data

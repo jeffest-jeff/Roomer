@@ -36,6 +36,19 @@ export function BrandingCard() {
   const [headerBanner, setHeaderBanner] = useState<BrandingBanner>(DEFAULT_HEADER_BANNER)
   const [footerBanner, setFooterBanner] = useState<BrandingBanner>(DEFAULT_FOOTER_BANNER)
 
+  // Re-sync the form only when one of the *form's* fields changes on the
+  // server (first load, or after a save) — not on every branding refetch.
+  // Uploading a logo/favicon also refetches branding (logoPath/faviconPath
+  // change), and syncing on that wiped any unsaved edits typed before the
+  // upload, reverting the fields and greying out "Save branding".
+  const serverFormKey = brandingData
+    ? JSON.stringify([
+        brandingData.appName, brandingData.sidebarTitle, brandingData.sidebarSubtitle,
+        brandingData.primaryColor, brandingData.primaryColorDark, brandingData.borderRadius,
+        brandingData.navStyle, brandingData.headerBanner, brandingData.footerBanner,
+      ])
+    : null
+
   useEffect(() => {
     if (!brandingData) return
     setAppName(brandingData.appName ?? '')
@@ -47,7 +60,8 @@ export function BrandingCard() {
     setNavStyle(brandingData.navStyle ?? 'sidebar')
     setHeaderBanner(brandingData.headerBanner ?? DEFAULT_HEADER_BANNER)
     setFooterBanner(brandingData.footerBanner ?? DEFAULT_FOOTER_BANNER)
-  }, [brandingData])
+  // eslint-disable-next-line react-hooks/exhaustive-deps, @eslint-react/exhaustive-deps -- keyed on serverFormKey on purpose (see above)
+  }, [serverFormKey])
 
   // Compared against the same server-derived defaults the sync effect above
   // uses, so isDirty is false immediately after a fresh load/save and only
@@ -132,7 +146,7 @@ export function BrandingCard() {
                 placeholder="Roomer"
                 className="mt-1.5"
               />
-              <p className="mt-1 text-[11px] text-muted-foreground">Shown in the top bar</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">Browser tab title; also shown in the Top Navigation and Floating Island styles</p>
             </div>
             <div>
               <Label htmlFor="sidebarTitle" className="text-xs">Sidebar title</Label>
@@ -158,17 +172,19 @@ export function BrandingCard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <ImageUpload
               label="Logo"
-              hint="PNG, JPG or SVG · max 512×128 px"
+              hint="PNG, JPG or WebP · max 512×128 px · shown in the sidebar, login page and top bar"
               hasImage={!!brandingData?.logoPath}
               imageUrl={brandingApi.getLogoUrl()}
+              version={brandingData?.logoPath}
               onUpload={(f) => uploadLogo.mutate(f)}
               uploading={uploadLogo.isPending}
             />
             <ImageUpload
               label="Favicon"
-              hint="PNG or ICO · displayed as 64×64 px"
+              hint="PNG, JPG or WebP · displayed as 64×64 px"
               hasImage={!!brandingData?.faviconPath}
               imageUrl={brandingApi.getFaviconUrl()}
+              version={brandingData?.faviconPath}
               onUpload={(f) => uploadFavicon.mutate(f)}
               uploading={uploadFavicon.isPending}
             />

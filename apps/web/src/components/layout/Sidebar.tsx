@@ -3,7 +3,7 @@ import { Building2, ChevronDown, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useQuery } from '@tanstack/react-query'
-import { buildingsApi } from '@/lib/api'
+import { brandingApi, buildingsApi } from '@/lib/api'
 import { useBranding } from '@/hooks/useBranding'
 import { useNavConfig, type NavItem } from '@/hooks/useNavConfig'
 
@@ -40,9 +40,18 @@ export function Sidebar({ onNavigate }: SidebarProps) {
 
   return (
     <div className="flex h-full flex-col gap-1 px-2 py-4">
-      <div className="mb-2 px-3">
-        <h2 className="text-lg font-bold text-foreground">{branding?.sidebarTitle ?? 'Roomer'}</h2>
-        <p className="text-xs text-muted-foreground">{branding?.sidebarSubtitle ?? 'Desk Booking'}</p>
+      <div className="mb-2 px-3 flex items-center gap-2.5">
+        {branding?.logoPath && (
+          <img
+            src={`${brandingApi.getLogoUrl()}?t=${encodeURIComponent(branding.logoPath)}`}
+            alt={branding.sidebarTitle ?? branding.appName ?? 'Logo'}
+            className="h-9 w-auto max-w-[96px] object-contain shrink-0"
+          />
+        )}
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold text-foreground truncate">{branding?.sidebarTitle ?? 'Roomer'}</h2>
+          <p className="text-xs text-muted-foreground truncate">{branding?.sidebarSubtitle ?? 'Desk Booking'}</p>
+        </div>
       </div>
 
       <nav className="flex flex-col gap-1">

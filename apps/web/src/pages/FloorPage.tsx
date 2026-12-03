@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Textarea } from '@/components/ui/textarea'
 import { DeskPanel } from '@/components/floor-plan/DeskPanel'
 import { FloorSubscribeDialog } from '@/components/floor-plan/FloorSubscribeDialog'
+import { FloorSwitcher } from '@/components/floor-plan/FloorSwitcher'
 import { useFloorData, useFloorAvailability, useAssetSuggestions } from '@/hooks/useFloor'
 import { useFloorSubscriptions } from '@/hooks/useSubscriptions'
 import { useMyManagerRequests, useCreateManagerRequest } from '@/hooks/useManagerRequests'
@@ -239,6 +240,15 @@ export default function FloorPage() {
           )}
           {isLoading ? (
             <Skeleton className="h-4 w-32" />
+          ) : floor?.building ? (
+            <FloorSwitcher
+              buildingId={floor.building.id}
+              buildingName={floor.building.name}
+              currentFloorId={floor.id}
+              currentFloorName={floor.name}
+              date={selectedDate}
+              onSwitch={() => setSelectedDeskId(null)}
+            />
           ) : (
             <span className="font-medium">{floor?.name}</span>
           )}

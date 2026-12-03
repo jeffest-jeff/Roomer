@@ -4,7 +4,7 @@ import { ChevronRight, Pin, PinOff, Building2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useNavConfig } from '@/hooks/useNavConfig'
 import { useQuery } from '@tanstack/react-query'
-import { buildingsApi } from '@/lib/api'
+import { brandingApi, buildingsApi } from '@/lib/api'
 import { useBranding } from '@/hooks/useBranding'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
@@ -44,9 +44,23 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
       >
         {/* Header */}
         <div className="flex h-14 items-center gap-2.5 px-3 border-b shrink-0">
-          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground text-xs font-bold shrink-0 select-none">
-            {(branding?.sidebarTitle ?? 'R')[0].toUpperCase()}
-          </div>
+          {/* Uploaded logo takes the letter badge's place (both states); the
+              title/subtitle still show beside it when expanded. A wide
+              wordmark gets up to 96px before the text starts truncating. */}
+          {branding?.logoPath ? (
+            <img
+              src={`${brandingApi.getLogoUrl()}?t=${encodeURIComponent(branding.logoPath)}`}
+              alt={branding.sidebarTitle ?? branding.appName ?? 'Logo'}
+              className={cn(
+                'h-8 object-contain shrink-0',
+                collapsed ? 'w-8' : 'w-auto max-w-[96px]',
+              )}
+            />
+          ) : (
+            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground text-xs font-bold shrink-0 select-none">
+              {(branding?.sidebarTitle ?? 'R')[0].toUpperCase()}
+            </div>
+          )}
           {!collapsed && (
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold leading-tight truncate">{branding?.sidebarTitle ?? 'Roomer'}</p>
@@ -63,7 +77,17 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden py-2 px-2 space-y-0.5">
+        {/* Collapsed, the strip is only 56px wide: an always-visible scrollbar
+            (macOS with a mouse attached / "Show scroll bars: Always", Windows)
+            ate ~15px of it, so the icons centred in what was left and sat
+            visibly off to the left. Hide it there (wheel/trackpad scrolling
+            still works); keep a thin one when expanded. */}
+        <nav
+          className={cn(
+            'flex-1 overflow-y-auto overflow-x-hidden py-2 px-2 space-y-0.5',
+            collapsed ? '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : '[scrollbar-width:thin]',
+          )}
+        >
           {/* Personal items */}
           {personalSection?.items.map((item) => (
             <NavItemLink key={item.to} item={item} collapsed={collapsed} onNavigate={onNavigate} />
@@ -129,18 +153,23 @@ function NavItemLink({
     return (
       <Tooltip>
         <TooltipTrigger asChild>
+          {/* className must be a plain string here, not NavLink's
+              ({ isActive }) => … function: TooltipTrigger asChild (Radix
+              Slot) merges className by string-joining, which stringified the
+              function into its own source text. The link lost every class
+              (incl. flex/justify-center), so collapsed icons sat 4px left of
+              the logo and the active page was never highlighted. The active
+              style keys off the aria-current="page" NavLink sets instead. */}
           <NavLink
             to={item.to}
             onClick={onNavigate}
-            className={({ isActive }) =>
-              cn(
-                'flex items-center justify-center rounded-lg p-2 transition-colors',
-                'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-                isActive
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-              )
-            }
+            className={cn(
+              'flex items-center justify-center rounded-lg p-2 transition-colors',
+              'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+              'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+              'aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary',
+              'aria-[current=page]:hover:bg-primary/10 aria-[current=page]:hover:text-primary',
+            )}
           >
             <item.icon className="h-4 w-4 shrink-0" />
           </NavLink>

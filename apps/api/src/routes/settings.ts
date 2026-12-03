@@ -528,7 +528,18 @@ export async function settingsRoutes(fastify: FastifyInstance): Promise<void> {
       }
       // The file save (disk I/O) stays outside the transaction below — only
       // the read-merge-write of the branding JSON column needs the lock.
-      const relPath = await saveBrandingImage(file, 'logo')
+      let relPath: string
+      try {
+        relPath = await saveBrandingImage(file, 'logo')
+      } catch (err) {
+        // Unsupported type (e.g. SVG, which has no magic-byte signature) or an
+        // unreadable image. Previously uncaught, so the admin saw a bare
+        // "Internal server error".
+        if ((err as { code?: string })?.code === 'INVALID_MAGIC') {
+          return reply.status(400).send({ error: { message: 'Upload a PNG, JPG or WebP image', code: 'INVALID_FILE' } })
+        }
+        throw err
+      }
       let previousLogoPath: string | undefined
       try {
         previousLogoPath = await prisma.$transaction(async (tx) => {
@@ -571,7 +582,18 @@ export async function settingsRoutes(fastify: FastifyInstance): Promise<void> {
       if (!file) {
         return reply.status(400).send({ error: { message: 'No file uploaded', code: 'NO_FILE' } })
       }
-      const relPath = await saveBrandingImage(file, 'favicon')
+      let relPath: string
+      try {
+        relPath = await saveBrandingImage(file, 'favicon')
+      } catch (err) {
+        // Unsupported type (e.g. SVG, which has no magic-byte signature) or an
+        // unreadable image. Previously uncaught, so the admin saw a bare
+        // "Internal server error".
+        if ((err as { code?: string })?.code === 'INVALID_MAGIC') {
+          return reply.status(400).send({ error: { message: 'Upload a PNG, JPG or WebP image', code: 'INVALID_FILE' } })
+        }
+        throw err
+      }
       let previousFaviconPath: string | undefined
       try {
         previousFaviconPath = await prisma.$transaction(async (tx) => {

@@ -138,7 +138,7 @@ export const DeskMarker = memo(function DeskMarker({
           <button
             type="button"
             onClick={onClick}
-            className="group absolute outline-none focus-visible:outline-none hover:z-20 focus-visible:z-20"
+            className="group absolute outline-none focus-visible:outline-none"
             style={{
               left: cx - half,
               top: cy - half,
@@ -224,10 +224,13 @@ export const DeskMarker = memo(function DeskMarker({
                 )}
               </div>
 
-              {/* Name chip — own z-index so it stays above neighbouring discs */}
+              {/* Name chip — centred over its own icon, with a z-index above
+                  every disc. Hovered markers are deliberately NOT raised
+                  (no hover:z-*): doing so let a hovered, scaled-up disc cover
+                  the neighbouring desks' numbers. */}
               <span
                 className="
-                  absolute left-1/2 top-full z-10 mt-1 -translate-x-1/2
+                  absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 pointer-events-none
                   font-semibold leading-none whitespace-nowrap
                   bg-background/95 text-foreground
                   px-1.5 py-0.5 rounded shadow-sm
